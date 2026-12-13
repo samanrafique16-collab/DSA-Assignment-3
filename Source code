@@ -1,0 +1,253 @@
+#include <iostream>
+#include <string>
+#include <ctime>
+using namespace std;
+
+// Student: Saman Rafique | Roll No: F24-0001 | City: Jauharabad
+// RR = 01, T = 0, U = 1, N = 8 + (1 % 5) = 9
+
+const int N = 9;
+const string studentName = "Saman Rafique";
+const string rollNo = "F24-0001";
+
+struct Record {
+    string id, name, detail;
+    int priority;
+};
+
+Record records[N] = {
+    {"0101", "Saman Rafique", "Account opening - Jauharabad", 1},
+    {"0102", "Ayesha Malik", "Cash deposit - Counter 1", 1},
+    {"0103", "Usman Ali", "Cash withdrawal - Counter 2", 1},
+    {"0104", "Hira Shah", "Account inquiry - Counter 1", 1},
+    {"0105", "Bilal Ahmed", "Utility bill payment - Counter 3", 1},
+    {"0106", "Noor Fatima", "Cash deposit - Counter 2", 1},
+    {"0107", "Hamza Khan", "Cheque submission - Counter 1", 1},
+    {"0108", "Zainab Iqbal", "Funds transfer - Counter 3", 1},
+    {"0109", "Daniyal Raza", "Cash withdrawal - Counter 2", 1}
+};
+
+void banner() {
+    time_t now = time(0);
+    tm *lt = localtime(&now);
+    char dateBuf[30], timeBuf[30];
+    strftime(dateBuf, sizeof(dateBuf), "%Y-%m-%d", lt);
+    strftime(timeBuf, sizeof(timeBuf), "%H:%M:%S", lt);
+    cout << "\n========================================================\n"
+         << "          DATA STRUCTURES AND ALGORITHMS\n"
+         << "                 ASSIGNMENT 3\n"
+         << "Student Name : " << studentName << "\n"
+         << "Roll Number  : " << rollNo << "\n"
+         << "City         : Jauharabad\n"
+         << "Date         : " << dateBuf << "\n"
+         << "Time         : " << timeBuf << "\n"
+         << "========================================================\n";
+}
+
+void showRecord(const Record &r) {
+    cout << "[" << r.id << "] " << r.name << " | " << r.detail
+         << " | Priority: " << r.priority << "\n";
+}
+
+// PART 1: Queue using singly linked list
+struct QNode { Record data; QNode *next; };
+class LinkedQueue {
+    QNode *frontPtr, *rearPtr;
+    int count;
+public:
+    LinkedQueue() : frontPtr(NULL), rearPtr(NULL), count(0) {}
+    bool isEmpty() const { return frontPtr == NULL; }
+    int size() const { return count; }
+    void enqueue(Record r) {
+        QNode *n = new QNode{r, NULL};
+        if (isEmpty()) frontPtr = rearPtr = n;
+        else { rearPtr->next = n; rearPtr = n; }
+        count++;
+    }
+    bool dequeue(Record &removed) {
+        if (isEmpty()) return false;
+        QNode *temp = frontPtr;
+        removed = temp->data;
+        frontPtr = frontPtr->next;
+        if (!frontPtr) rearPtr = NULL;
+        delete temp; count--;
+        return true;
+    }
+    bool front(Record &r) const {
+        if (isEmpty()) return false;
+        r = frontPtr->data; return true;
+    }
+    bool rear(Record &r) const {
+        if (isEmpty()) return false;
+        r = rearPtr->data; return true;
+    }
+    void display() const {
+        if (isEmpty()) { cout << "Queue is empty.\n"; return; }
+        QNode *p = frontPtr;
+        while (p) { showRecord(p->data); p = p->next; }
+    }
+    ~LinkedQueue() { Record x; while (dequeue(x)) {} }
+};
+
+// PART 2: Stable priority queue using sorted singly linked list
+struct PNode { Record data; PNode *next; };
+class PriorityQueue {
+    PNode *head;
+public:
+    PriorityQueue() : head(NULL) {}
+    void insert(Record r) {
+        PNode *n = new PNode{r, NULL};
+        // Move past equal priorities so earlier arrivals stay ahead (stable ordering).
+        if (!head || r.priority < head->data.priority) {
+            n->next = head; head = n; return;
+        }
+        PNode *p = head;
+        while (p->next && p->next->data.priority <= r.priority) p = p->next;
+        n->next = p->next; p->next = n;
+    }
+    bool remove(Record &r) {
+        if (!head) return false;
+        PNode *t = head; r = t->data; head = head->next; delete t; return true;
+    }
+    void display() const {
+        if (!head) { cout << "Priority queue is empty.\n"; return; }
+        for (PNode *p = head; p; p = p->next) showRecord(p->data);
+    }
+    ~PriorityQueue() { Record x; while (remove(x)) {} }
+};
+
+// PART 3: Deque using doubly linked list
+struct DNode { Record data; DNode *prev, *next; };
+class Deque {
+    DNode *frontPtr, *rearPtr;
+public:
+    Deque() : frontPtr(NULL), rearPtr(NULL) {}
+    bool empty() const { return frontPtr == NULL; }
+    void insertFront(Record r) {
+        DNode *n = new DNode{r, NULL, frontPtr};
+        if (empty()) rearPtr = n; else frontPtr->prev = n;
+        frontPtr = n;
+    }
+    void insertRear(Record r) {
+        DNode *n = new DNode{r, rearPtr, NULL};
+        if (empty()) frontPtr = n; else rearPtr->next = n;
+        rearPtr = n;
+    }
+    bool deleteFront(Record &r) {
+        if (empty()) return false;
+        DNode *t = frontPtr; r = t->data; frontPtr = frontPtr->next;
+        if (frontPtr) frontPtr->prev = NULL; else rearPtr = NULL;
+        delete t; return true;
+    }
+    bool deleteRear(Record &r) {
+        if (empty()) return false;
+        DNode *t = rearPtr; r = t->data; rearPtr = rearPtr->prev;
+        if (rearPtr) rearPtr->next = NULL; else frontPtr = NULL;
+        delete t; return true;
+    }
+    void display() const {
+        if (empty()) { cout << "Deque is empty.\n"; return; }
+        for (DNode *p = frontPtr; p; p = p->next) showRecord(p->data);
+    }
+    ~Deque() { Record x; while (deleteFront(x)) {} }
+};
+
+void linearSearch(Record a[], const string &key) {
+    int comparisons = 0, found = -1;
+    for (int i = 0; i < N; i++) {
+        comparisons++;
+        if (a[i].id == key) { found = i; break; }
+    }
+    cout << "Linear search for " << key << ": ";
+    if (found >= 0) { cout << "FOUND - "; showRecord(a[found]); }
+    else cout << "NOT FOUND\n";
+    cout << "Comparisons: " << comparisons << "\n";
+}
+void bubbleSort(Record a[]) {
+    for (int i = 0; i < N - 1; i++)
+        for (int j = 0; j < N - i - 1; j++)
+            if (a[j].id > a[j + 1].id) {
+                Record t = a[j]; a[j] = a[j + 1]; a[j + 1] = t;
+            }
+}
+void binarySearch(Record a[], const string &key) {
+    int low = 0, high = N - 1, comparisons = 0, found = -1;
+    cout << "\nBinary search trace for " << key << ":\n";
+    while (low <= high) {
+        int mid = low + (high - low) / 2;
+        comparisons++;
+        cout << "low=" << low << " mid=" << mid << " high=" << high
+             << " | checking " << a[mid].id << "\n";
+        if (a[mid].id == key) { found = mid; break; }
+        if (a[mid].id < key) low = mid + 1; else high = mid - 1;
+    }
+    if (found >= 0) { cout << "FOUND - "; showRecord(a[found]); }
+    else cout << "NOT FOUND\n";
+    cout << "Comparisons: " << comparisons << "\n";
+}
+
+int main() {
+    banner();
+    cout << "\nPERSONALIZED PARAMETERS\nRR=01, T=0, U=1\n"
+         << "N = 8 + (1 mod 5) = 9\nVIP ID = 0199 (priority 1)\n"
+         << "Existing SearchID = 0102 | MissingID = 0100\n";
+    cout << "\nASSIGNED SYSTEM: BANK COUNTER SERVICE SYSTEM\n";
+
+    cout << "\n========== PART 1: LINKED-LIST QUEUE ==========\n";
+    LinkedQueue q;
+    for (int i = 0; i < N; i++) q.enqueue(records[i]);
+    cout << "Complete queue (FIFO):\n"; q.display();
+    for (int i = 0; i < 3; i++) {
+        Record removed, f, r;
+        q.dequeue(removed);
+        cout << "\nDequeued: "; showRecord(removed);
+        if (q.front(f) && q.rear(r)) {
+            cout << "Current front: "; showRecord(f);
+            cout << "Current rear : "; showRecord(r);
+        }
+        cout << "Current size: " << q.size() << "\n";
+    }
+    cout << "\nRemaining queue:\n"; q.display();
+    cout << "Empty-dequeue demonstration (separate temporary empty queue):\n";
+    LinkedQueue emptyQ; Record dummy;
+    if (!emptyQ.dequeue(dummy)) cout << "Underflow handled: cannot dequeue from an empty queue.\n";
+
+    cout << "\n========== PART 2: PRIORITY QUEUE ==========\n";
+    PriorityQueue pq;
+    for (int i = 0; i < N; i++) {
+        pq.insert(records[i]);
+        cout << "\nAfter inserting " << records[i].id << ":\n"; pq.display();
+    }
+    cout << "\nServing order (priority 1 first; ties remain FIFO):\n";
+    Record served;
+    while (pq.remove(served)) showRecord(served);
+
+    cout << "\n========== PART 3: DEQUE ==========\n";
+    Deque dq;
+    for (int i = 0; i < N; i++) { dq.insertRear(records[i]); cout << "Inserted at rear: " << records[i].id << "\n"; }
+    cout << "Original records:\n"; dq.display();
+    Record vip = {"0199", "VIP Customer", "VIP priority service - Jauharabad", 1};
+    dq.insertFront(vip); cout << "\nVIP inserted at front:\n"; dq.display();
+    dq.deleteRear(served); cout << "\nDeleted most recently arrived original record from rear: "; showRecord(served);
+    cout << "Deque after rear deletion:\n"; dq.display();
+    dq.deleteFront(served); cout << "\nDeleted front record: "; showRecord(served);
+    Record extra = {"0198", "Deque Demo", "Demonstration record", 2};
+    dq.insertRear(extra); cout << "Inserted demonstration record at rear:\n"; dq.display();
+    dq.deleteRear(served); cout << "Deleted rear record: "; showRecord(served);
+
+    cout << "\n========== PART 4A: LINEAR SEARCH ==========\n";
+    linearSearch(records, "0102");
+    linearSearch(records, "0100");
+
+    cout << "\n========== PART 4B: BUBBLE SORT + BINARY SEARCH ==========\n";
+    Record sorted[N];
+    for (int i = 0; i < N; i++) sorted[i] = records[i];
+    bubbleSort(sorted);
+    cout << "Sorted IDs: ";
+    for (int i = 0; i < N; i++) cout << sorted[i].id << (i == N-1 ? "\n" : " ");
+    binarySearch(sorted, "0102");
+    binarySearch(sorted, "0100");
+
+    cout << "\nAssignment 3 demonstration completed.\n";
+    return 0;
+}
